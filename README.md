@@ -8,10 +8,9 @@
 
 ## Live Demo
 
-**GitHub Pages:** `https://<your-username>.github.io/campaigniq`
+🔗 https://koushik-luffy.github.io/campaigniq
 
-Deploy in 2 minutes — see [Quick Deploy](#quick-deploy) below.
-
+Open the link and start using the platform instantly — no setup required.
 ---
 
 ## What This Does
@@ -38,51 +37,6 @@ CampaignIQ turns a trained ML pipeline (Logistic Regression, Random Forest, XGBo
 | XGBoost | 0.373 | 0.585 | 0.455 | 0.775 |
 
 **Key business result:** Targeting only the high-priority segment (17% of customers) achieves a **41.3% subscription rate** vs 11.3% overall — a **3.7× efficiency gain**.
-
----
-
-## Quick Deploy
-
-### Option 1 — GitHub Pages (recommended, free, zero setup)
-
-```bash
-# 1. Fork or clone this repo
-git clone https://github.com/<your-username>/campaigniq.git
-cd campaigniq
-
-# 2. Push to GitHub
-git add .
-git commit -m "Initial deploy"
-git push origin main
-
-# 3. Enable GitHub Pages
-# Go to repo → Settings → Pages → Source: main branch → / (root)
-# Your app is live at: https://<your-username>.github.io/campaigniq
-```
-
-### Option 2 — Netlify (drag and drop)
-
-1. Go to [netlify.com](https://netlify.com) → Log in
-2. Drag the entire `campaigniq/` folder onto the Netlify dashboard
-3. Done — live URL in 30 seconds
-
-### Option 3 — Vercel
-
-```bash
-npm install -g vercel
-cd campaigniq
-vercel
-# Follow prompts — live in ~60 seconds
-```
-
-### Option 4 — Run locally
-
-```bash
-# No installation needed — just open index.html in any browser
-open index.html          # macOS
-start index.html         # Windows
-xdg-open index.html      # Linux
-```
 
 ---
 
