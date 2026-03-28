@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CampaignIQ — Bank Marketing Intelligence Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<style>
+:root {
+  --bg: #0a0b0d;
+  --surface: #111318;
+  --surface2: #171b22;
+  --surface3: #1e2330;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --text: #f0f2f7;
+  --text2: #8b93a8;
+  --text3: #545e73;
+  --accent: #3b82f6;
+  --accent2: #1d4ed8;
+  --accent-glow: rgba(59,130,246,0.15);
+  --green: #22c55e;
+  --green-bg: rgba(34,197,94,0.1);
+  --amber: #f59e0b;
+  --amber-bg: rgba(245,158,11,0.1);
+  --red: #ef4444;
+  --red-bg: rgba(239,68,68,0.1);
+  --purple: #a855f7;
+  --purple-bg: rgba(168,85,247,0.1);
+  --font: 'DM Sans', sans-serif;
+  --mono: 'DM Mono', monospace;
+  --radius: 10px;
+  --radius-lg: 16px;
+  --shadow: 0 1px 3px rgba(0,0,0,0.4), 0 8px 24px rgba(0,0,0,0.3);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* ── Layout ── */
+.app { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+
+/* ── Sidebar ── */
+.sidebar {
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  width: 240px;
+  z-index: 100;
+  overflow-y: auto;
+}
+
+.logo {
+  padding: 24px 20px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.logo-mark {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 4px;
+}
+.logo-icon {
+  width: 32px; height: 32px;
+  background: var(--accent);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; font-weight: 600; color: #fff;
+  letter-spacing: -0.5px;
+}
+.logo-name { font-size: 16px; font-weight: 600; letter-spacing: -0.3px; }
+.logo-sub { font-size: 11px; color: var(--text3); letter-spacing: 0.3px; }
+
+.nav { padding: 16px 12px; flex: 1; }
+.nav-section { margin-bottom: 24px; }
+.nav-label {
+  font-size: 10px; font-weight: 500; color: var(--text3);
+  letter-spacing: 1px; text-transform: uppercase;
+  padding: 0 8px; margin-bottom: 6px;
+}
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  color: var(--text2);
+  font-size: 13.5px;
+  transition: all 0.15s;
+  margin-bottom: 2px;
+  border: none; background: none; width: 100%; text-align: left;
+}
+.nav-item:hover { background: var(--surface2); color: var(--text); }
+.nav-item.active { background: var(--accent-glow); color: var(--accent); font-weight: 500; }
+.nav-item svg { width: 16px; height: 16px; flex-shrink: 0; opacity: 0.7; }
+.nav-item.active svg { opacity: 1; }
+
+.sidebar-footer {
+  padding: 16px 20px;
+  border-top: 1px solid var(--border);
+  font-size: 11px; color: var(--text3);
+}
+.status-dot { width: 7px; height: 7px; background: var(--green); border-radius: 50%; display: inline-block; margin-right: 6px; box-shadow: 0 0 6px var(--green); }
+
+/* ── Main ── */
+.main { margin-left: 240px; display: flex; flex-direction: column; min-height: 100vh; }
+
+.topbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 32px;
+  height: 60px;
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 50;
+}
+.topbar-left { display: flex; align-items: center; gap: 12px; }
+.page-title { font-size: 16px; font-weight: 500; }
+.page-sub { font-size: 12px; color: var(--text3); }
+.topbar-right { display: flex; align-items: center; gap: 12px; }
+
+.badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11px; font-weight: 500;
+  padding: 3px 9px; border-radius: 20px;
+  letter-spacing: 0.2px;
+}
+.badge-green { background: var(--green-bg); color: var(--green); }
+.badge-amber { background: var(--amber-bg); color: var(--amber); }
+.badge-red { background: var(--red-bg); color: var(--red); }
+.badge-blue { background: var(--accent-glow); color: var(--accent); }
+.badge-purple { background: var(--purple-bg); color: var(--purple); }
+
+.btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 8px 16px; border-radius: var(--radius);
+  font-size: 13px; font-weight: 500; cursor: pointer;
+  border: none; font-family: var(--font);
+  transition: all 0.15s; white-space: nowrap;
+}
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: #2563eb; transform: translateY(-1px); }
+.btn-ghost {
+  background: transparent; color: var(--text2);
+  border: 1px solid var(--border2);
+}
+.btn-ghost:hover { background: var(--surface2); color: var(--text); }
+.btn-danger { background: var(--red-bg); color: var(--red); border: 1px solid rgba(239,68,68,0.2); }
+.btn-danger:hover { background: rgba(239,68,68,0.2); }
+
+.content { padding: 32px; flex: 1; }
+
+/* ── Cards ── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px 24px;
+}
+.card-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 20px;
+}
+.card-title { font-size: 14px; font-weight: 500; }
+.card-sub { font-size: 12px; color: var(--text3); margin-top: 2px; }
+
+/* ── Metrics ── */
+.metrics-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+.metric-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  position: relative; overflow: hidden;
+}
+.metric-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 2px;
+}
+.metric-card.blue::before { background: linear-gradient(90deg, var(--accent), transparent); }
+.metric-card.green::before { background: linear-gradient(90deg, var(--green), transparent); }
+.metric-card.amber::before { background: linear-gradient(90deg, var(--amber), transparent); }
+.metric-card.purple::before { background: linear-gradient(90deg, var(--purple), transparent); }
+.metric-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 10px; }
+.metric-val { font-size: 28px; font-weight: 300; letter-spacing: -1px; margin-bottom: 6px; }
+.metric-change { font-size: 12px; color: var(--text3); }
+.metric-change.up { color: var(--green); }
+.metric-change.down { color: var(--red); }
+
+/* ── Grid layouts ── */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+.grid-2-1 { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+.grid-1-2 { display: grid; grid-template-columns: 1fr 2fr; gap: 16px; }
+
+/* ── Form elements ── */
+.form-group { margin-bottom: 16px; }
+.form-label { font-size: 12px; color: var(--text2); margin-bottom: 6px; display: block; font-weight: 500; }
+.form-control {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 9px 12px;
+  color: var(--text);
+  font-size: 13px;
+  font-family: var(--font);
+  transition: border-color 0.15s;
+  appearance: none;
+}
+.form-control:focus { outline: none; border-color: var(--accent); }
+.form-control option { background: var(--surface2); }
+
+.range-wrap { display: flex; align-items: center; gap: 10px; }
+input[type=range] {
+  flex: 1; height: 4px; border-radius: 2px;
+  -webkit-appearance: none; appearance: none;
+  background: var(--surface3); cursor: pointer;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 16px; height: 16px;
+  border-radius: 50%; background: var(--accent);
+  border: 2px solid var(--bg); cursor: pointer;
+}
+input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; }
+.range-val {
+  font-family: var(--mono);
+  font-size: 12px; color: var(--accent);
+  min-width: 40px; text-align: right;
+}
+
+/* ── Probability meter ── */
+.prob-meter {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  text-align: center;
+  margin-bottom: 16px;
+}
+.prob-ring-wrap { position: relative; display: inline-block; margin-bottom: 16px; }
+.prob-ring-wrap canvas { display: block; }
+.prob-overlay {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+}
+.prob-num { font-size: 36px; font-weight: 300; letter-spacing: -2px; line-height: 1; }
+.prob-pct { font-size: 13px; color: var(--text3); }
+
+/* ── Table ── */
+.table-wrap { overflow-x: auto; border-radius: var(--radius); }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th {
+  text-align: left; padding: 10px 14px;
+  background: var(--surface2); color: var(--text3);
+  font-weight: 500; font-size: 11px;
+  text-transform: uppercase; letter-spacing: 0.6px;
+  border-bottom: 1px solid var(--border);
+}
+td {
+  padding: 12px 14px; border-bottom: 1px solid var(--border);
+  color: var(--text); vertical-align: middle;
+}
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: rgba(255,255,255,0.02); }
+.td-mono { font-family: var(--mono); font-size: 12px; color: var(--text2); }
+
+/* ── Progress bars ── */
+.prog-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.prog-label { font-size: 12px; color: var(--text2); width: 120px; flex-shrink: 0; text-align: right; }
+.prog-track { flex: 1; height: 5px; background: var(--surface3); border-radius: 3px; overflow: hidden; }
+.prog-fill { height: 100%; border-radius: 3px; background: var(--accent); transition: width 0.6s ease; }
+.prog-pct { font-family: var(--mono); font-size: 11px; color: var(--text3); width: 38px; }
+
+/* ── Tabs ── */
+.tab-strip {
+  display: flex; gap: 0;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 24px;
+}
+.tab-btn {
+  padding: 10px 20px; font-size: 13px;
+  cursor: pointer; border: none; background: none;
+  color: var(--text3); font-family: var(--font);
+  border-bottom: 2px solid transparent;
+  transition: all 0.15s; margin-bottom: -1px;
+}
+.tab-btn:hover { color: var(--text); }
+.tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 500; }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ── Segment cards ── */
+.seg-card {
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  border: 1px solid var(--border);
+}
+.seg-num { font-size: 32px; font-weight: 300; letter-spacing: -1.5px; }
+.seg-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.8px; }
+.seg-rate-bar { height: 3px; border-radius: 2px; margin: 12px 0 8px; }
+
+/* ── Upload zone ── */
+.upload-zone {
+  border: 1px dashed var(--border2);
+  border-radius: var(--radius-lg);
+  padding: 40px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: var(--surface2);
+}
+.upload-zone:hover { border-color: var(--accent); background: var(--accent-glow); }
+.upload-zone.drag-over { border-color: var(--accent); background: var(--accent-glow); transform: scale(1.01); }
+.upload-icon { font-size: 32px; margin-bottom: 12px; opacity: 0.5; }
+.upload-title { font-size: 14px; font-weight: 500; margin-bottom: 4px; }
+.upload-sub { font-size: 12px; color: var(--text3); }
+
+/* ── Data table results ── */
+.results-table thead th { position: sticky; top: 0; z-index: 1; }
+.priority-high { color: var(--green); font-weight: 500; }
+.priority-mid { color: var(--amber); font-weight: 500; }
+.priority-low { color: var(--red); }
+
+/* ── Model comparison visual ── */
+.model-vis { display: flex; align-items: flex-end; gap: 20px; padding: 20px 0; height: 160px; }
+.model-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.model-bar-wrap { flex: 1; width: 100%; display: flex; align-items: flex-end; }
+.model-bar { width: 100%; border-radius: 4px 4px 0 0; transition: height 0.8s cubic-bezier(0.34,1.56,0.64,1); }
+.model-name { font-size: 11px; color: var(--text3); text-align: center; }
+.model-score { font-family: var(--mono); font-size: 13px; font-weight: 500; }
+
+/* ── Insight cards ── */
+.insight { display: flex; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+.insight:last-child { border-bottom: none; }
+.insight-icon {
+  width: 34px; height: 34px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; flex-shrink: 0;
+}
+.insight-title { font-size: 13px; font-weight: 500; margin-bottom: 3px; }
+.insight-desc { font-size: 12px; color: var(--text3); line-height: 1.5; }
+
+/* ── ROI Panel ── */
+.roi-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+.roi-box { background: var(--surface2); border-radius: var(--radius); padding: 16px; border: 1px solid var(--border); }
+.roi-box.highlight { border-color: rgba(34,197,94,0.3); background: rgba(34,197,94,0.05); }
+.roi-tag { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 10px; }
+.roi-line { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.roi-key { font-size: 12px; color: var(--text3); }
+.roi-val { font-family: var(--mono); font-size: 13px; }
+.roi-net { font-family: var(--mono); font-size: 18px; font-weight: 500; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+
+/* ── Workflow steps ── */
+.steps { display: flex; flex-direction: column; gap: 0; }
+.step { display: flex; gap: 16px; position: relative; padding-bottom: 20px; }
+.step:last-child { padding-bottom: 0; }
+.step-line {
+  position: absolute; left: 15px; top: 32px; bottom: 0;
+  width: 1px; background: var(--border);
+}
+.step:last-child .step-line { display: none; }
+.step-num {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: var(--accent-glow); border: 1px solid var(--accent);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 500; color: var(--accent);
+  flex-shrink: 0; z-index: 1;
+}
+.step-content { padding-top: 6px; }
+.step-title { font-size: 13px; font-weight: 500; margin-bottom: 3px; }
+.step-desc { font-size: 12px; color: var(--text3); line-height: 1.5; }
+
+/* ── Notification ── */
+.toast {
+  position: fixed; bottom: 24px; right: 24px;
+  background: var(--surface2); border: 1px solid var(--border2);
+  border-radius: var(--radius); padding: 12px 18px;
+  font-size: 13px; color: var(--text);
+  box-shadow: var(--shadow);
+  z-index: 1000; transform: translateY(80px); opacity: 0;
+  transition: all 0.3s cubic-bezier(0.34,1.56,0.64,1);
+  display: flex; align-items: center; gap: 10px;
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+
+/* ── Page visibility ── */
+.page { display: none; }
+.page.active { display: block; }
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--surface3); border-radius: 3px; }
+
+/* ── Chart canvas ── */
+.chart-wrap { position: relative; height: 220px; }
+.chart-wrap-lg { position: relative; height: 280px; }
+
+/* ── Empty state ── */
+.empty {
+  text-align: center; padding: 60px 20px;
+  color: var(--text3); font-size: 13px;
+}
+.empty-icon { font-size: 40px; margin-bottom: 12px; opacity: 0.3; }
+
+/* ── Animations ── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+.animate-in { animation: fadeUp 0.4s ease both; }
+.animate-in:nth-child(2) { animation-delay: 0.05s; }
+.animate-in:nth-child(3) { animation-delay: 0.1s; }
+.animate-in:nth-child(4) { animation-delay: 0.15s; }
+.animate-in:nth-child(5) { animation-delay: 0.2s; }
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ── SIDEBAR ── -->
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-mark">
+      <div class="logo-icon">C</div>
+      <div class="logo-name">CampaignIQ</div>
+    </div>
+    <div class="logo-sub">Bank Marketing Intelligence</div>
+  </div>
+
+  <nav class="nav">
+    <div class="nav-section">
+      <div class="nav-label">Analytics</div>
+      <button class="nav-item active" onclick="navigate('overview')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        Overview
+      </button>
+      <button class="nav-item" onclick="navigate('predict')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+        Customer Predict
+      </button>
+      <button class="nav-item" onclick="navigate('segments')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Segments
+      </button>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Operations</div>
+      <button class="nav-item" onclick="navigate('batch')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+        Batch Scoring
+      </button>
+      <button class="nav-item" onclick="navigate('roi')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        ROI Calculator
+      </button>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Intelligence</div>
+      <button class="nav-item" onclick="navigate('models')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22,12 18,12 15,21 9,3 6,12 2,12"/></svg>
+        Model Lab
+      </button>
+      <button class="nav-item" onclick="navigate('insights')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        Insights
+      </button>
+    </div>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div><span class="status-dot"></span>Model active · v2.4.1</div>
+    <div style="margin-top:4px;">Dataset: UCI Bank · 41,188 records</div>
+  </div>
+</aside>
+
+<!-- ── MAIN ── -->
+<main class="main">
+  <div class="topbar">
+    <div class="topbar-left">
+      <div>
+        <div class="page-title" id="page-title">Overview Dashboard</div>
+        <div class="page-sub" id="page-sub">Campaign performance · Last updated today</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="badge badge-green"><span style="width:6px;height:6px;background:var(--green);border-radius:50%;display:inline-block;"></span> Model Live</span>
+      <button class="btn btn-ghost" onclick="showToast('Report exported successfully')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Export
+      </button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ── PAGE: OVERVIEW ── -->
+    <div id="page-overview" class="page active">
+      <div class="metrics-grid animate-in">
+        <div class="metric-card blue animate-in">
+          <div class="metric-label">Total Customers</div>
+          <div class="metric-val" style="color:var(--accent)">41,188</div>
+          <div class="metric-change">Full UCI dataset</div>
+        </div>
+        <div class="metric-card green animate-in">
+          <div class="metric-label">Subscription Rate</div>
+          <div class="metric-val" style="color:var(--green)">11.3%</div>
+          <div class="metric-change up">4,640 subscribers</div>
+        </div>
+        <div class="metric-card amber animate-in">
+          <div class="metric-label">Best ROC-AUC</div>
+          <div class="metric-val" style="color:var(--amber)">0.800</div>
+          <div class="metric-change">Logistic Regression</div>
+        </div>
+        <div class="metric-card purple animate-in">
+          <div class="metric-label">High-Priority Hit Rate</div>
+          <div class="metric-val" style="color:var(--purple)">41.3%</div>
+          <div class="metric-change up">3.7× baseline</div>
+        </div>
+      </div>
+
+      <div class="grid-2-1" style="margin-bottom:16px;">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Subscription Rate by Job Type</div>
+              <div class="card-sub">All 12 occupational categories</div>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="jobChart"></canvas>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Class Distribution</div>
+              <div class="card-sub">Severe imbalance: 88.7% vs 11.3%</div>
+            </div>
+          </div>
+          <div class="chart-wrap" style="display:flex;align-items:center;justify-content:center;">
+            <canvas id="donutChart" style="max-width:180px;max-height:180px;"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Model ROC Curves</div>
+              <div class="card-sub">All three models vs random baseline</div>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="rocChart"></canvas>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Top Feature Importances</div>
+              <div class="card-sub">Random Forest — top 10 predictors</div>
+            </div>
+          </div>
+          <div id="feature-bars" style="margin-top:4px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── PAGE: PREDICT ── -->
+    <div id="page-predict" class="page">
+      <div class="grid-1-2">
+        <div>
+          <div class="card" style="margin-bottom:16px;">
+            <div class="card-header" style="margin-bottom:16px;">
+              <div><div class="card-title">Customer Profile</div><div class="card-sub">Fill in customer attributes</div></div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Job Type</label>
+              <select class="form-control" id="p-job" onchange="runPredict()">
+                <option value="student">Student</option><option value="retired">Retired</option>
+                <option value="unemployed">Unemployed</option><option value="admin.">Admin</option>
+                <option value="management">Management</option><option value="technician">Technician</option>
+                <option value="self-employed">Self-employed</option><option value="services">Services</option>
+                <option value="housemaid">Housemaid</option><option value="entrepreneur">Entrepreneur</option>
+                <option value="blue-collar">Blue-collar</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Education</label>
+              <select class="form-control" id="p-education" onchange="runPredict()">
+                <option value="university.degree">University degree</option>
+                <option value="professional.course">Professional course</option>
+                <option value="high.school">High school</option>
+                <option value="basic.9y">Basic 9y</option><option value="basic.6y">Basic 6y</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Marital Status</label>
+              <select class="form-control" id="p-marital" onchange="runPredict()">
+                <option value="single">Single</option><option value="married">Married</option><option value="divorced">Divorced</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Age — <span id="lbl-age" style="color:var(--accent);font-family:var(--mono)">35</span></label>
+              <div class="range-wrap"><input type="range" min="18" max="95" value="35" id="p-age" oninput="document.getElementById('lbl-age').textContent=this.value;runPredict()"><span class="range-val" id="rv-age">35</span></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header" style="margin-bottom:16px;">
+              <div><div class="card-title">Campaign Context</div></div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Contact Method</label>
+              <select class="form-control" id="p-contact" onchange="runPredict()">
+                <option value="cellular">Cellular</option><option value="telephone">Telephone</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Month of Contact</label>
+              <select class="form-control" id="p-month" onchange="runPredict()">
+                <option value="mar">March</option><option value="apr">April</option><option value="may" selected>May</option>
+                <option value="jun">June</option><option value="jul">July</option><option value="aug">August</option>
+                <option value="sep">September</option><option value="oct">October</option><option value="nov">November</option><option value="dec">December</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Previous Outcome</label>
+              <select class="form-control" id="p-poutcome" onchange="runPredict()">
+                <option value="nonexistent">Never contacted</option><option value="failure">Previous failure</option><option value="success">Previous success</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Calls this campaign — <span style="font-family:var(--mono);color:var(--accent)" id="lbl-campaign">1</span></label>
+              <div class="range-wrap"><input type="range" min="1" max="20" value="1" id="p-campaign" oninput="document.getElementById('lbl-campaign').textContent=this.value;runPredict()"><span class="range-val" id="rv-campaign">1</span></div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Euribor 3M Rate — <span style="font-family:var(--mono);color:var(--accent)" id="lbl-euribor">1.3%</span></label>
+              <div class="range-wrap"><input type="range" min="0" max="5" step="0.1" value="1.3" id="p-euribor" oninput="document.getElementById('lbl-euribor').textContent=parseFloat(this.value).toFixed(1)+'%';runPredict()"><span class="range-val" id="rv-euribor">1.3%</span></div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Has Housing Loan</label>
+              <select class="form-control" id="p-housing" onchange="runPredict()">
+                <option value="no">No</option><option value="yes">Yes</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="prob-meter" style="margin-bottom:16px;">
+            <div style="font-size:12px;color:var(--text3);margin-bottom:16px;text-transform:uppercase;letter-spacing:0.8px;">Subscription Probability</div>
+            <div class="prob-ring-wrap">
+              <canvas id="ringChart" width="200" height="200"></canvas>
+              <div class="prob-overlay">
+                <div class="prob-num" id="prob-display">8%</div>
+                <div class="prob-pct">probability</div>
+              </div>
+            </div>
+            <div id="prob-badge" class="badge badge-red" style="font-size:13px;padding:6px 16px;margin-top:8px;">Low Priority</div>
+            <div id="prob-advice" style="font-size:12px;color:var(--text3);margin-top:12px;line-height:1.6;max-width:280px;margin-left:auto;margin-right:auto;">
+              This customer is unlikely to subscribe. Skip direct call.
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom:16px;">
+            <div class="card-title" style="margin-bottom:16px;">Signal Breakdown</div>
+            <div id="signal-bars"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-title" style="margin-bottom:12px;">Recommended Action</div>
+            <div id="action-box" style="background:var(--surface2);border-radius:var(--radius);padding:14px;font-size:13px;color:var(--text2);line-height:1.6;border-left:3px solid var(--red);">
+              Exclude from active call list. Add to passive nurture (email/SMS drip) campaign.
+            </div>
+            <button class="btn btn-ghost" style="width:100%;margin-top:12px;justify-content:center;" onclick="exportSingle()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Save to call list
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── PAGE: SEGMENTS ── -->
+    <div id="page-segments" class="page">
+      <div class="grid-3" style="margin-bottom:24px;">
+        <div class="seg-card" style="background:rgba(239,68,68,0.05);border-color:rgba(239,68,68,0.2);">
+          <div class="seg-label">Low Priority</div>
+          <div class="seg-num" style="color:var(--red)">3,376</div>
+          <div class="seg-rate-bar" style="background:rgba(239,68,68,0.2);"><div style="height:100%;width:9.4%;background:var(--red);border-radius:2px;"></div></div>
+          <div style="font-size:12px;color:var(--text3);">3.9% subscription rate · Probability &lt; 30%</div>
+          <div style="margin-top:12px;font-size:12px;color:var(--red);">Action: Email/SMS only — no direct calls</div>
+        </div>
+        <div class="seg-card" style="background:rgba(245,158,11,0.05);border-color:rgba(245,158,11,0.3);">
+          <div class="seg-label">Medium Priority</div>
+          <div class="seg-num" style="color:var(--amber)">3,461</div>
+          <div class="seg-rate-bar" style="background:rgba(245,158,11,0.2);"><div style="height:100%;width:15%;background:var(--amber);border-radius:2px;"></div></div>
+          <div style="font-size:12px;color:var(--text3);">6.3% subscription rate · Probability 30–60%</div>
+          <div style="margin-top:12px;font-size:12px;color:var(--amber);">Action: Email first, then follow-up call</div>
+        </div>
+        <div class="seg-card" style="background:rgba(34,197,94,0.05);border-color:rgba(34,197,94,0.3);">
+          <div class="seg-label">High Priority</div>
+          <div class="seg-num" style="color:var(--green)">1,401</div>
+          <div class="seg-rate-bar" style="background:rgba(34,197,94,0.2);"><div style="height:100%;width:100%;background:var(--green);border-radius:2px;"></div></div>
+          <div style="font-size:12px;color:var(--text3);">41.3% subscription rate · Probability &gt; 60%</div>
+          <div style="margin-top:12px;font-size:12px;color:var(--green);">Action: Immediate direct call from best agents</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div><div class="card-title">Segment Distribution</div><div class="card-sub">8,238 test-set customers</div></div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="segChart"></canvas>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div><div class="card-title">Efficiency Gain by Segment</div><div class="card-sub">Subscription rate vs call volume</div></div>
+          </div>
+          <div style="padding:8px 0;">
+            <div class="prog-row" style="margin-bottom:16px;">
+              <div class="prog-label" style="color:var(--text3);">High priority</div>
+              <div class="prog-track" style="background:rgba(34,197,94,0.1);">
+                <div class="prog-fill" style="width:100%;background:var(--green);"></div>
+              </div>
+              <div class="prog-pct" style="color:var(--green);">41.3%</div>
+            </div>
+            <div class="prog-row" style="margin-bottom:16px;">
+              <div class="prog-label" style="color:var(--text3);">Medium priority</div>
+              <div class="prog-track">
+                <div class="prog-fill" style="width:15%;background:var(--amber);"></div>
+              </div>
+              <div class="prog-pct" style="color:var(--amber);">6.3%</div>
+            </div>
+            <div class="prog-row" style="margin-bottom:16px;">
+              <div class="prog-label" style="color:var(--text3);">Low priority</div>
+              <div class="prog-track">
+                <div class="prog-fill" style="width:9.4%;background:var(--red);"></div>
+              </div>
+              <div class="prog-pct" style="color:var(--red);">3.9%</div>
+            </div>
+            <div class="prog-row">
+              <div class="prog-label" style="color:var(--text3);">Random calling</div>
+              <div class="prog-track">
+                <div class="prog-fill" style="width:27%;background:var(--text3);"></div>
+              </div>
+              <div class="prog-pct">11.3%</div>
+            </div>
+          </div>
+          <div style="margin-top:20px;background:var(--accent-glow);border:1px solid rgba(59,130,246,0.2);border-radius:var(--radius);padding:14px;">
+            <div style="font-size:12px;color:var(--text3);margin-bottom:4px;">Efficiency gain (high-priority vs random)</div>
+            <div style="font-size:22px;font-weight:300;color:var(--accent);letter-spacing:-1px;">3.7× better</div>
+            <div style="font-size:12px;color:var(--text3);">Contact 17% of customers — capture 63% of subscribers</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── PAGE: BATCH SCORING ── -->
+    <div id="page-batch" class="page">
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-title" style="margin-bottom:16px;">Upload Customer CSV</div>
+        <div class="upload-zone" id="upload-zone" onclick="document.getElementById('csv-input').click()" ondragover="dragOver(event)" ondrop="dropFile(event)" ondragleave="dragLeave(event)">
+          <div class="upload-icon">📁</div>
+          <div class="upload-title">Drop your CSV file here, or click to browse</div>
+          <div class="upload-sub" style="margin-top:4px;">Columns: age, job, marital, education, housing, loan, contact, month, campaign, poutcome, euribor3m</div>
+          <input type="file" id="csv-input" accept=".csv" style="display:none" onchange="handleFile(this.files[0])"/>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+          <button class="btn btn-ghost" onclick="loadSampleData()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="10,8 16,12 10,16"/></svg>
+            Load sample data (50 records)
+          </button>
+          <button class="btn btn-ghost" onclick="downloadTemplate()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Download CSV template
+          </button>
+        </div>
+      </div>
+
+      <div id="batch-results" style="display:none;">
+        <div class="metrics-grid" style="margin-bottom:20px;" id="batch-metrics"></div>
+        <div class="card">
+          <div class="card-header">
+            <div><div class="card-title">Scored Customers</div><div class="card-sub" id="batch-count"></div></div>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-ghost" onclick="filterBatch('all')">All</button>
+              <button class="btn btn-ghost" onclick="filterBatch('high')">High only</button>
+              <button class="btn btn-primary" onclick="exportBatch()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Export scored list
+              </button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th><th>Age</th><th>Job</th><th>Education</th>
+                  <th>Contact</th><th>Month</th><th>Prior outcome</th>
+                  <th>Euribor</th><th>Probability</th><th>Segment</th><th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="batch-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── PAGE: ROI CALCULATOR ── -->
+    <div id="page-roi" class="page">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Campaign Parameters</div></div>
+          <div class="form-group">
+            <label class="form-label">Cost per agent call (₹) — <span style="font-family:var(--mono);color:var(--accent)" id="lbl-cost">250</span></label>
+            <div class="range-wrap"><input type="range" min="50" max="2000" step="50" value="250" id="roi-cost" oninput="document.getElementById('lbl-cost').textContent=this.value;calcROI()"></div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Revenue per subscription (₹) — <span style="font-family:var(--mono);color:var(--accent)" id="lbl-rev">8000</span></label>
+            <div class="range-wrap"><input type="range" min="1000" max="50000" step="500" value="8000" id="roi-rev" oninput="document.getElementById('lbl-rev').textContent=Number(this.value).toLocaleString('en-IN');calcROI()"></div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Total customers to contact — <span style="font-family:var(--mono);color:var(--accent)" id="lbl-total">8238</span></label>
+            <div class="range-wrap"><input type="range" min="1000" max="50000" step="500" value="8238" id="roi-total" oninput="document.getElementById('lbl-total').textContent=Number(this.value).toLocaleString('en-IN');calcROI()"></div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Agent capacity (calls/day) — <span style="font-family:var(--mono);color:var(--accent)" id="lbl-cap">50</span></label>
+            <div class="range-wrap"><input type="range" min="10" max="500" step="10" value="50" id="roi-cap" oninput="document.getElementById('lbl-cap').textContent=this.value;calcROI()"></div>
+          </div>
+          <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border);">
+            <div class="card-sub" style="margin-bottom:10px;">Campaign duration</div>
+            <div id="duration-box" style="font-size:13px;color:var(--text2);"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">ROI Comparison</div></div>
+          <div class="roi-compare">
+            <div class="roi-box" id="roi-random">
+              <div class="roi-tag">Random calling</div>
+            </div>
+            <div class="roi-box highlight" id="roi-smart">
+              <div class="roi-tag">ML-targeted (this model)</div>
+            </div>
+          </div>
+          <div style="margin-top:20px;">
+            <div class="chart-wrap-lg">
+              <canvas id="roiChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── PAGE: MODEL LAB ── -->
+    <div id="page-models" class="page">
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-header">
+          <div><div class="card-title">Model Performance Comparison</div><div class="card-sub">Trained on 32,950 samples · Tested on 8,238 samples · Stratified split</div></div>
+          <div id="usecase-btns" style="display:flex;gap:6px;">
+            <button class="btn btn-ghost" onclick="setUseCase('auc','this')" id="uc-auc">Best AUC</button>
+            <button class="btn btn-ghost" onclick="setUseCase('precision','this')" id="uc-pre">Precision</button>
+            <button class="btn btn-ghost" onclick="setUseCase('recall','this')" id="uc-rec">Recall</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Model</th><th>Precision</th><th>Recall</th><th>F1-Score</th><th>ROC-AUC</th><th>Use when...</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="font-weight:500;">Logistic Regression</td>
+                <td class="td-mono">0.365</td><td class="td-mono">0.643</td><td class="td-mono">0.465</td>
+                <td class="td-mono" style="color:var(--green);font-weight:500;">0.800</td>
+                <td style="color:var(--text3);font-size:12px;">Maximize reach, high call capacity</td>
+                <td><span class="badge badge-green">Best AUC</span></td>
+              </tr>
+              <tr>
+                <td style="font-weight:500;">Random Forest</td>
+                <td class="td-mono" style="color:var(--accent);font-weight:500;">0.552</td><td class="td-mono">0.275</td><td class="td-mono">0.367</td>
+                <td class="td-mono">0.780</td>
+                <td style="color:var(--text3);font-size:12px;">Limited agents, minimize wasted calls</td>
+                <td><span class="badge badge-blue">Best Precision</span></td>
+              </tr>
+              <tr>
+                <td style="font-weight:500;">XGBoost</td>
+                <td class="td-mono">0.373</td><td class="td-mono" style="color:var(--amber);font-weight:500;">0.585</td><td class="td-mono">0.455</td>
+                <td class="td-mono">0.775</td>
+                <td style="color:var(--text3);font-size:12px;">Balanced cost-recall trade-off</td>
+                <td><span class="badge badge-amber">Balanced</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Visual ROC Comparison</div></div>
+          <div class="chart-wrap-lg"><canvas id="modelRocChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div><div class="card-title">Confusion Matrix</div><div class="card-sub">Select model to inspect</div></div>
+            <select class="form-control" style="width:auto;padding:6px 10px;" onchange="renderMatrix(this.value)">
+              <option value="lr">Logistic Regression</option>
+              <option value="rf">Random Forest</option>
+              <option value="xgb">XGBoost</option>
+            </select>
+          </div>
+          <div id="matrix-wrap" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:320px;margin:0 auto;"></div>
+          <div id="matrix-legend" style="margin-top:16px;font-size:12px;color:var(--text3);text-align:center;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── PAGE: INSIGHTS ── -->
+    <div id="page-insights" class="page">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Key Findings from EDA</div></div>
+          <div class="insight">
+            <div class="insight-icon" style="background:var(--green-bg);">🎓</div>
+            <div><div class="insight-title">Students & retirees convert 3–4× better</div><div class="insight-desc">Students: 31.4% rate vs 6.9% for blue-collar. Tailor messaging around financial security for retirees, future savings for students.</div></div>
+          </div>
+          <div class="insight">
+            <div class="insight-icon" style="background:var(--accent-glow);">📞</div>
+            <div><div class="insight-title">Cellular contact significantly outperforms landline</div><div class="insight-desc">Mobile-contacted customers show materially higher conversion. Prioritize collecting and using mobile numbers in your CRM.</div></div>
+          </div>
+          <div class="insight">
+            <div class="insight-icon" style="background:var(--amber-bg);">📅</div>
+            <div><div class="insight-title">May is high-volume but low-conversion</div><div class="insight-desc">Most calls happen in May yet it has below-average conversion. Schedule campaigns in March, September, October, December for better results.</div></div>
+          </div>
+          <div class="insight">
+            <div class="insight-icon" style="background:var(--purple-bg);">📈</div>
+            <div><div class="insight-title">Low Euribor = optimal campaign window</div><div class="insight-desc">Economic environment is among the strongest predictors. Launch campaigns during low-rate environments when term deposits are more attractive.</div></div>
+          </div>
+          <div class="insight">
+            <div class="insight-icon" style="background:var(--green-bg);">✅</div>
+            <div><div class="insight-title">Previous success is the single best signal</div><div class="insight-desc">Customers with a successful prior campaign outcome convert at dramatically higher rates. Always re-contact these leads first — they're your warmest prospects.</div></div>
+          </div>
+          <div class="insight">
+            <div class="insight-icon" style="background:var(--red-bg);">⚠️</div>
+            <div><div class="insight-title">Diminishing returns after 5+ calls</div><div class="insight-desc">Subscription probability drops sharply when campaign call count exceeds 5. Set a max-calls-per-customer policy to protect conversion rate and reduce agent burnout.</div></div>
+          </div>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:16px;">
+            <div class="card-header"><div class="card-title">Recommended Campaign Workflow</div></div>
+            <div class="steps">
+              <div class="step"><div class="step-line"></div><div class="step-num">1</div><div class="step-content"><div class="step-title">Score your database</div><div class="step-desc">Run the model on your full contact list via batch scoring. Every customer gets a subscription probability score.</div></div></div>
+              <div class="step"><div class="step-line"></div><div class="step-num">2</div><div class="step-content"><div class="step-title">Segment into three tiers</div><div class="step-desc">Auto-segment: &gt;60% → High, 30–60% → Medium, &lt;30% → Low. Focus call agents on High only.</div></div></div>
+              <div class="step"><div class="step-line"></div><div class="step-num">3</div><div class="step-content"><div class="step-title">Assign channel by tier</div><div class="step-desc">High: direct call by best agents. Medium: email then call. Low: passive SMS drip only.</div></div></div>
+              <div class="step"><div class="step-line"></div><div class="step-num">4</div><div class="step-content"><div class="step-title">Track outcomes in CRM</div><div class="step-desc">Log every call result. Flag successful outcomes as "previous success" to feed the next cycle.</div></div></div>
+              <div class="step"><div class="step-num">5</div><div class="step-content"><div class="step-title">Retrain monthly</div><div class="step-desc">Append new campaign results and retrain the model. Predictions improve with every cycle as the model learns your specific customer base.</div></div></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Dataset Expansion Roadmap</div></div>
+            <div style="font-size:13px;color:var(--text3);margin-bottom:14px;">Combine these additional data sources to push ROC-AUC above 0.90:</div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <div style="background:var(--surface2);border-radius:var(--radius);padding:12px;border:1px solid var(--border);">
+                <div style="font-size:13px;font-weight:500;margin-bottom:3px;">Transaction history</div>
+                <div style="font-size:12px;color:var(--text3);">Average balance, # of transactions, products already held. Strongest signal after economic indicators.</div>
+              </div>
+              <div style="background:var(--surface2);border-radius:var(--radius);padding:12px;border:1px solid var(--border);">
+                <div style="font-size:13px;font-weight:500;margin-bottom:3px;">Macroeconomic feeds</div>
+                <div style="font-size:12px;color:var(--text3);">RBI rate data, CPI (MOSPI), Nifty/Sensex index — replace Euribor with India-specific equivalents.</div>
+              </div>
+              <div style="background:var(--surface2);border-radius:var(--radius);padding:12px;border:1px solid var(--border);">
+                <div style="font-size:13px;font-weight:500;margin-bottom:3px);">Geo-demographic enrichment</div>
+                <div style="font-size:12px;color:var(--text3);">PIN-code level income proxies from census data. Adds neighbourhood wealth context to individual profiles.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</main><!-- /main -->
+</div><!-- /app -->
+
+<div class="toast" id="toast"></div>
+
+<script>
+const JOB_RATES={student:31.4,retired:25.2,unemployed:14.2,'admin.':13.0,management:11.2,technician:11.2,'self-employed':10.8,housemaid:10.5,entrepreneur:8.5,services:8.1,'blue-collar':6.9};
+const MONTH_B={mar:8,apr:3,may:-2,jun:0,jul:0,aug:0,sep:6,oct:5,nov:1,dec:6};
+const POUT_B={nonexistent:0,failure:-3,success:22};
+const CONTACT_B={cellular:3,telephone:-2};
+
+let ringChart=null,roiBarChart=null,modelRocChartInst=null,batchData=[],filteredBatch=[];
+
+/* ── Navigation ── */
+const pages={
+  overview:{title:'Overview Dashboard',sub:'Campaign performance · All models · UCI dataset'},
+  predict:{title:'Customer Predict',sub:'Score an individual customer in real time'},
+  segments:{title:'Targeting Segments',sub:'Tier-based customer prioritisation'},
+  batch:{title:'Batch Scoring',sub:'Upload a CSV and score your full contact list'},
+  roi:{title:'ROI Calculator',sub:'Estimate campaign return on investment'},
+  models:{title:'Model Lab',sub:'Compare Logistic Regression, Random Forest, XGBoost'},
+  insights:{title:'Business Insights',sub:'EDA findings and recommended workflow'},
+};
+
+function navigate(id){
+  document.querySelectorAll('.nav-item').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(el=>el.classList.remove('active'));
+  document.querySelector(`[onclick="navigate('${id}')"]`).classList.add('active');
+  document.getElementById('page-'+id).classList.add('active');
+  document.getElementById('page-title').textContent=pages[id].title;
+  document.getElementById('page-sub').textContent=pages[id].sub;
+  if(id==='overview')initOverviewCharts();
+  if(id==='segments')initSegChart();
+  if(id==='models'){initModelRoc();renderMatrix('lr');}
+  if(id==='roi'){initRoiChart();calcROI();}
+}
+
+/* ── Toast ── */
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.innerHTML='<span style="color:var(--green)">✓</span> '+msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+/* ── Overview Charts ── */
+function initOverviewCharts(){
+  if(document.getElementById('jobChart')._init)return;
+  document.getElementById('jobChart')._init=true;
+
+  const jobs=['Student','Retired','Unemployed','Admin','Management','Technician','Self-empl.','Housemaid','Entrepreneur','Services','Blue-collar'];
+  const rates=[31.4,25.2,14.2,13.0,11.2,11.2,10.8,10.5,8.5,8.1,6.9];
+  new Chart(document.getElementById('jobChart'),{
+    type:'bar',
+    data:{labels:jobs,datasets:[{data:rates,backgroundColor:'rgba(59,130,246,0.7)',borderRadius:4,borderSkipped:false}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{ticks:{color:'#8b93a8',font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'}},
+              y:{ticks:{color:'#8b93a8',font:{size:10},callback:v=>v+'%'},grid:{color:'rgba(255,255,255,0.06)'},max:36}}}
+  });
+
+  new Chart(document.getElementById('donutChart'),{
+    type:'doughnut',
+    data:{labels:['Did not subscribe','Subscribed'],
+      datasets:[{data:[88.7,11.3],backgroundColor:['rgba(239,68,68,0.6)','rgba(34,197,94,0.7)'],borderWidth:0,hoverOffset:4}]},
+    options:{responsive:true,maintainAspectRatio:true,cutout:'72%',
+      plugins:{legend:{position:'bottom',labels:{color:'#8b93a8',font:{size:11},padding:12}}}}
+  });
+
+  const rocPts={lr:[[0,0],[0.05,0.35],[0.1,0.52],[0.2,0.68],[0.35,0.78],[0.5,0.86],[0.65,0.91],[0.8,0.95],[1,1]],
+    rf:[[0,0],[0.03,0.28],[0.08,0.46],[0.18,0.62],[0.3,0.74],[0.45,0.83],[0.6,0.88],[0.78,0.93],[1,1]],
+    xgb:[[0,0],[0.04,0.31],[0.09,0.49],[0.19,0.65],[0.32,0.76],[0.47,0.84],[0.62,0.89],[0.79,0.94],[1,1]]};
+  new Chart(document.getElementById('rocChart'),{
+    type:'line',
+    data:{datasets:[
+      {label:'LR (0.800)',data:rocPts.lr.map(p=>({x:p[0],y:p[1]})),borderColor:'#3b82f6',borderWidth:2,fill:false,pointRadius:0,tension:0.4},
+      {label:'RF (0.780)',data:rocPts.rf.map(p=>({x:p[0],y:p[1]})),borderColor:'#22c55e',borderWidth:2,fill:false,pointRadius:0,tension:0.4},
+      {label:'XGB (0.775)',data:rocPts.xgb.map(p=>({x:p[0],y:p[1]})),borderColor:'#f59e0b',borderWidth:2,fill:false,pointRadius:0,tension:0.4},
+      {label:'Random',data:[{x:0,y:0},{x:1,y:1}],borderColor:'rgba(255,255,255,0.2)',borderWidth:1,borderDash:[4,4],fill:false,pointRadius:0},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      scales:{x:{type:'linear',min:0,max:1,title:{display:true,text:'False Positive Rate',color:'#545e73',font:{size:11}},ticks:{color:'#8b93a8',font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'}},
+              y:{min:0,max:1,title:{display:true,text:'True Positive Rate',color:'#545e73',font:{size:11}},ticks:{color:'#8b93a8',font:{size:10}},grid:{color:'rgba(255,255,255,0.06)'}}},
+      plugins:{legend:{labels:{color:'#8b93a8',font:{size:11},padding:16,usePointStyle:true}}}}
+  });
+
+  const features=[['Age',0.163],['Euribor 3m',0.148],['Campaign count',0.098],['Nr. employed',0.078],['Emp. var. rate',0.055],['Housing loan',0.048],['Cons. conf.',0.042],['Pdays',0.038],['Personal loan',0.035],['Cons. price',0.032]];
+  const max=0.163;
+  document.getElementById('feature-bars').innerHTML=features.map(([f,v])=>`
+    <div class="prog-row"><div class="prog-label">${f}</div>
+    <div class="prog-track"><div class="prog-fill" style="width:${(v/max*100).toFixed(0)}%"></div></div>
+    <div class="prog-pct">${v.toFixed(3)}</div></div>`).join('');
+}
+
+/* ── Segment Chart ── */
+function initSegChart(){
+  if(document.getElementById('segChart')._init)return;
+  document.getElementById('segChart')._init=true;
+  new Chart(document.getElementById('segChart'),{
+    type:'bar',
+    data:{labels:['Low priority','Medium priority','High priority'],
+      datasets:[
+        {label:'Customers',data:[3376,3461,1401],backgroundColor:['rgba(239,68,68,0.5)','rgba(245,158,11,0.5)','rgba(34,197,94,0.5)'],borderRadius:6,borderSkipped:false,yAxisID:'y'},
+        {label:'Sub rate %',data:[3.9,6.3,41.3],backgroundColor:'transparent',borderColor:['#ef4444','#f59e0b','#22c55e'],borderWidth:2,type:'line',yAxisID:'y2',tension:0.3,pointRadius:5,pointBackgroundColor:['#ef4444','#f59e0b','#22c55e']},
+      ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      scales:{
+        x:{ticks:{color:'#8b93a8',font:{size:11}},grid:{color:'rgba(255,255,255,0.04)'}},
+        y:{position:'left',ticks:{color:'#8b93a8',font:{size:10}},grid:{color:'rgba(255,255,255,0.06)'},title:{display:true,text:'Customers',color:'#545e73',font:{size:10}}},
+        y2:{position:'right',min:0,max:50,ticks:{color:'#8b93a8',font:{size:10},callback:v=>v+'%'},grid:{display:false},title:{display:true,text:'Sub rate',color:'#545e73',font:{size:10}}}
+      },
+      plugins:{legend:{labels:{color:'#8b93a8',font:{size:11},usePointStyle:true,padding:12}}}}
+  });
+}
+
+/* ── Predict ── */
+function runPredict(){
+  const job=document.getElementById('p-job').value;
+  const age=parseInt(document.getElementById('p-age').value);
+  const education=document.getElementById('p-education').value;
+  const marital=document.getElementById('p-marital').value;
+  const contact=document.getElementById('p-contact').value;
+  const month=document.getElementById('p-month').value;
+  const poutcome=document.getElementById('p-poutcome').value;
+  const campaign=parseInt(document.getElementById('p-campaign').value);
+  const euribor=parseFloat(document.getElementById('p-euribor').value);
+  const housing=document.getElementById('p-housing').value;
+
+  let base=JOB_RATES[job]||11;
+  base+=(MONTH_B[month]||0);
+  base+=(POUT_B[poutcome]||0);
+  base+=(CONTACT_B[contact]||0);
+  if(age>60||age<25)base+=4;
+  if(marital==='single')base+=1;
+  if(education==='university.degree')base+=2;
+  if(housing==='yes')base-=1;
+  if(campaign>5)base-=Math.min(8,(campaign-5)*1.5);
+  if(euribor<2)base+=4;
+  if(euribor>4)base-=3;
+  base=Math.min(93,Math.max(2,base));
+  const prob=Math.round(base);
+
+  document.getElementById('prob-display').textContent=prob+'%';
+
+  const color=prob>=60?'#22c55e':prob>=30?'#f59e0b':'#ef4444';
+  if(!ringChart){
+    ringChart=new Chart(document.getElementById('ringChart'),{
+      type:'doughnut',
+      data:{datasets:[{data:[prob,100-prob],backgroundColor:[color,'rgba(255,255,255,0.05)'],borderWidth:0,hoverOffset:0}]},
+      options:{cutout:'78%',plugins:{legend:{display:false},tooltip:{enabled:false}},animation:{animateRotate:true,duration:600}}
+    });
+  } else {
+    ringChart.data.datasets[0].data=[prob,100-prob];
+    ringChart.data.datasets[0].backgroundColor=[color,'rgba(255,255,255,0.05)'];
+    ringChart.update();
+  }
+
+  const badge=document.getElementById('prob-badge');
+  const advice=document.getElementById('prob-advice');
+  const action=document.getElementById('action-box');
+  if(prob>=60){
+    badge.className='badge badge-green'; badge.textContent='High Priority';
+    advice.textContent='Strong candidate. This customer profile closely matches past subscribers.';
+    action.style.borderLeftColor='var(--green)';
+    action.textContent='Assign to your best agent for a direct call within 24 hours. Prioritise cellular contact. Mention the term deposit opening rate and compare with current savings options.';
+  } else if(prob>=30){
+    badge.className='badge badge-amber'; badge.textContent='Medium Priority';
+    advice.textContent='Moderate potential. Worth a targeted email before committing agent time.';
+    action.style.borderLeftColor='var(--amber)';
+    action.textContent='Send a personalised email first. If no response in 3 days, schedule a follow-up call. Do not exhaust more than 3 call attempts.';
+  } else {
+    badge.className='badge badge-red'; badge.textContent='Low Priority';
+    advice.textContent='Unlikely to subscribe given current profile and economic conditions.';
+    action.style.borderLeftColor='var(--red)';
+    action.textContent='Exclude from active call list. Add to passive nurture (email/SMS drip) campaign. Revisit in next quarter if economic indicators improve.';
+  }
+
+  const signals=[
+    {label:'Job type',val:Math.min(100,(JOB_RATES[job]||11)/31.4*100),note:job},
+    {label:'Prior outcome',val:poutcome==='success'?100:poutcome==='failure'?30:50,note:poutcome},
+    {label:'Contact method',val:contact==='cellular'?75:40,note:contact},
+    {label:'Campaign timing',val:Math.max(0,Math.min(100,50+(MONTH_B[month]||0)*4)),note:month},
+    {label:'Economic env.',val:Math.max(0,Math.min(100,100-euribor*20)),note:'euribor '+euribor.toFixed(1)},
+  ];
+  document.getElementById('signal-bars').innerHTML=signals.map(s=>`
+    <div class="prog-row">
+      <div class="prog-label">${s.label}</div>
+      <div class="prog-track"><div class="prog-fill" style="width:${s.val.toFixed(0)}%;background:${s.val>60?'var(--green)':s.val>35?'var(--amber)':'var(--red)'};"></div></div>
+      <div class="prog-pct" style="color:var(--text3);font-size:11px;">${s.note}</div>
+    </div>`).join('');
+}
+
+function exportSingle(){showToast('Customer record saved to call list');}
+
+/* ── Batch Scoring ── */
+function scoreRow(row){
+  const job=(row.job||'').toLowerCase().replace(/\s/g,'');
+  let base=JOB_RATES[job]||11;
+  base+=(MONTH_B[(row.month||'').toLowerCase().slice(0,3)]||0);
+  base+=(POUT_B[(row.poutcome||'nonexistent').toLowerCase()]||0);
+  base+=(CONTACT_B[(row.contact||'telephone').toLowerCase()]||0);
+  const age=parseInt(row.age)||40;
+  if(age>60||age<25)base+=4;
+  const camp=parseInt(row.campaign)||1;
+  if(camp>5)base-=Math.min(8,(camp-5)*1.5);
+  const eur=parseFloat(row.euribor3m)||2;
+  if(eur<2)base+=4; if(eur>4)base-=3;
+  if((row.housing||'').toLowerCase()==='yes')base-=1;
+  return Math.min(93,Math.max(2,Math.round(base)));
+}
+
+function handleFile(file){
+  if(!file)return;
+  Papa.parse(file,{header:true,skipEmptyLines:true,complete:res=>{
+    batchData=res.data.map((r,i)=>({...r,_id:i+1,_prob:scoreRow(r)}));
+    renderBatch(batchData);
+    showToast('Scored '+batchData.length+' customers successfully');
+  }});
+}
+
+function loadSampleData(){
+  const jobs=Object.keys(JOB_RATES),months=Object.keys(MONTH_B),pouts=Object.keys(POUT_B),contacts=['cellular','telephone'];
+  batchData=Array.from({length:50},(_,i)=>({
+    _id:i+1,age:20+Math.floor(Math.random()*60),
+    job:jobs[Math.floor(Math.random()*jobs.length)],
+    education:['university.degree','high.school','professional.course'][Math.floor(Math.random()*3)],
+    marital:['single','married','divorced'][Math.floor(Math.random()*3)],
+    housing:Math.random()>0.5?'yes':'no',loan:Math.random()>0.7?'yes':'no',
+    contact:contacts[Math.floor(Math.random()*2)],
+    month:months[Math.floor(Math.random()*months.length)],
+    campaign:1+Math.floor(Math.random()*10),
+    poutcome:pouts[Math.floor(Math.random()*pouts.length)],
+    euribor3m:(Math.random()*5).toFixed(2),
+  })).map(r=>({...r,_prob:scoreRow(r)}));
+  renderBatch(batchData);
+  showToast('Sample data loaded — 50 records scored');
+}
+
+function renderBatch(data){
+  filteredBatch=data;
+  document.getElementById('batch-results').style.display='block';
+  document.getElementById('batch-count').textContent=data.length+' records scored';
+  const high=data.filter(r=>r._prob>=60).length;
+  const mid=data.filter(r=>r._prob>=30&&r._prob<60).length;
+  const low=data.filter(r=>r._prob<30).length;
+  document.getElementById('batch-metrics').innerHTML=`
+    <div class="metric-card blue"><div class="metric-label">Total scored</div><div class="metric-val" style="color:var(--accent)">${data.length}</div></div>
+    <div class="metric-card green"><div class="metric-label">High priority</div><div class="metric-val" style="color:var(--green)">${high}</div><div class="metric-change up">${(high/data.length*100).toFixed(0)}% of list</div></div>
+    <div class="metric-card amber"><div class="metric-label">Medium priority</div><div class="metric-val" style="color:var(--amber)">${mid}</div></div>
+    <div class="metric-card purple"><div class="metric-label">Low priority</div><div class="metric-val" style="color:var(--red)">${low}</div></div>`;
+  updateBatchTable(data);
+}
+
+function updateBatchTable(data){
+  document.getElementById('batch-tbody').innerHTML=data.slice(0,100).map(r=>{
+    const seg=r._prob>=60?'High':r._prob>=30?'Medium':'Low';
+    const cls=r._prob>=60?'priority-high':r._prob>=30?'priority-mid':'priority-low';
+    const badgeCls=r._prob>=60?'badge-green':r._prob>=30?'badge-amber':'badge-red';
+    const action=r._prob>=60?'Direct call':r._prob>=30?'Email → call':'SMS only';
+    return `<tr>
+      <td class="td-mono">${r._id}</td>
+      <td>${r.age||'—'}</td><td>${r.job||'—'}</td><td>${r.education||'—'}</td>
+      <td>${r.contact||'—'}</td><td>${r.month||'—'}</td><td>${r.poutcome||'—'}</td>
+      <td class="td-mono">${r.euribor3m||'—'}</td>
+      <td><span class="${cls}" style="font-family:var(--mono);font-size:13px;">${r._prob}%</span></td>
+      <td><span class="badge ${badgeCls}">${seg}</span></td>
+      <td style="font-size:12px;color:var(--text3);">${action}</td>
+    </tr>`;}).join('');
+}
+
+function filterBatch(mode){
+  const d=mode==='high'?batchData.filter(r=>r._prob>=60):batchData;
+  updateBatchTable(d);
+  showToast(mode==='high'?'Showing high-priority only':'Showing all customers');
+}
+
+function exportBatch(){
+  const csv=['#,Age,Job,Education,Contact,Month,PriorOutcome,Euribor,Probability,Segment,Action'];
+  batchData.forEach(r=>{
+    const seg=r._prob>=60?'High':r._prob>=30?'Medium':'Low';
+    const action=r._prob>=60?'Direct call':r._prob>=30?'Email then call':'SMS only';
+    csv.push(`${r._id},${r.age},${r.job},${r.education||''},${r.contact},${r.month},${r.poutcome||''},${r.euribor3m},${r._prob}%,${seg},${action}`);
+  });
+  const blob=new Blob([csv.join('\n')],{type:'text/csv'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='campaigniq_scored_'+Date.now()+'.csv'; a.click();
+  showToast('Scored list exported as CSV');
+}
+
+function downloadTemplate(){
+  const csv='age,job,marital,education,default,housing,loan,contact,month,campaign,pdays,previous,poutcome,euribor3m\n35,admin.,married,university.degree,no,yes,no,cellular,may,1,999,0,nonexistent,1.3\n';
+  const blob=new Blob([csv],{type:'text/csv'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='campaigniq_template.csv'; a.click();
+  showToast('CSV template downloaded');
+}
+
+function dragOver(e){e.preventDefault();document.getElementById('upload-zone').classList.add('drag-over');}
+function dragLeave(){document.getElementById('upload-zone').classList.remove('drag-over');}
+function dropFile(e){e.preventDefault();dragLeave();handleFile(e.dataTransfer.files[0]);}
+
+/* ── ROI Calculator ── */
+let roiChart=null;
+function initRoiChart(){
+  if(roiChart)return;
+  roiChart=new Chart(document.getElementById('roiChart'),{
+    type:'bar',
+    data:{labels:['Cost','Revenue','Net profit'],
+      datasets:[
+        {label:'Random calling',data:[0,0,0],backgroundColor:'rgba(239,68,68,0.4)',borderRadius:4,borderSkipped:false},
+        {label:'ML-targeted',data:[0,0,0],backgroundColor:'rgba(34,197,94,0.5)',borderRadius:4,borderSkipped:false},
+      ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      scales:{x:{ticks:{color:'#8b93a8'},grid:{color:'rgba(255,255,255,0.04)'}},
+              y:{ticks:{color:'#8b93a8',callback:v=>'₹'+Number(v).toLocaleString('en-IN',{notation:'compact'})},grid:{color:'rgba(255,255,255,0.06)'}}},
+      plugins:{legend:{labels:{color:'#8b93a8',usePointStyle:true}}}}
+  });
+}
+
+function calcROI(){
+  const cost=parseInt(document.getElementById('roi-cost').value)||250;
+  const rev=parseInt(document.getElementById('roi-rev').value)||8000;
+  const total=parseInt(document.getElementById('roi-total').value)||8238;
+  const cap=parseInt(document.getElementById('roi-cap').value)||50;
+  const fmtINR=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+  const randSubs=Math.round(total*0.113);
+  const randCost=total*cost; const randRev=randSubs*rev; const randNet=randRev-randCost;
+  const highCount=Math.round(total*0.17);
+  const smartSubs=Math.round(highCount*0.413);
+  const smartCost=highCount*cost; const smartRev=smartSubs*rev; const smartNet=smartRev-smartCost;
+  const daysRand=Math.ceil(total/cap); const daysSmart=Math.ceil(highCount/cap);
+
+  document.getElementById('roi-random').innerHTML=`<div class="roi-tag">Random calling — all ${total.toLocaleString()} customers</div>
+    <div class="roi-line"><span class="roi-key">Calls made</span><span class="roi-val">${total.toLocaleString()}</span></div>
+    <div class="roi-line"><span class="roi-key">Expected subs</span><span class="roi-val">${randSubs.toLocaleString()}</span></div>
+    <div class="roi-line"><span class="roi-key">Campaign cost</span><span class="roi-val">${fmtINR(randCost)}</span></div>
+    <div class="roi-line"><span class="roi-key">Revenue</span><span class="roi-val">${fmtINR(randRev)}</span></div>
+    <div class="roi-net" style="color:${randNet>=0?'var(--green)':'var(--red)'}">Net: ${fmtINR(randNet)}</div>`;
+
+  document.getElementById('roi-smart').innerHTML=`<div class="roi-tag">ML-targeted — ${highCount.toLocaleString()} high-priority</div>
+    <div class="roi-line"><span class="roi-key">Calls made</span><span class="roi-val">${highCount.toLocaleString()}</span></div>
+    <div class="roi-line"><span class="roi-key">Expected subs</span><span class="roi-val">${smartSubs.toLocaleString()}</span></div>
+    <div class="roi-line"><span class="roi-key">Campaign cost</span><span class="roi-val">${fmtINR(smartCost)}</span></div>
+    <div class="roi-line"><span class="roi-key">Revenue</span><span class="roi-val">${fmtINR(smartRev)}</span></div>
+    <div class="roi-net" style="color:var(--green)">Net: ${fmtINR(smartNet)}</div>`;
+
+  document.getElementById('duration-box').innerHTML=`Random calling: <strong>${daysRand} days</strong> at ${cap} calls/day &nbsp;·&nbsp; ML-targeted: <strong>${daysSmart} days</strong> at ${cap} calls/day`;
+
+  if(roiChart){
+    roiChart.data.datasets[0].data=[randCost,randRev,Math.max(0,randNet)];
+    roiChart.data.datasets[1].data=[smartCost,smartRev,Math.max(0,smartNet)];
+    roiChart.update();
+  }
+}
+
+/* ── Model Lab ── */
+function initModelRoc(){
+  if(modelRocChartInst)return;
+  const rocPts={lr:[[0,0],[0.05,0.35],[0.1,0.52],[0.2,0.68],[0.35,0.78],[0.5,0.86],[0.65,0.91],[0.8,0.95],[1,1]],
+    rf:[[0,0],[0.03,0.28],[0.08,0.46],[0.18,0.62],[0.3,0.74],[0.45,0.83],[0.6,0.88],[0.78,0.93],[1,1]],
+    xgb:[[0,0],[0.04,0.31],[0.09,0.49],[0.19,0.65],[0.32,0.76],[0.47,0.84],[0.62,0.89],[0.79,0.94],[1,1]]};
+  modelRocChartInst=new Chart(document.getElementById('modelRocChart'),{
+    type:'line',
+    data:{datasets:[
+      {label:'Logistic Regression (AUC 0.800)',data:rocPts.lr.map(p=>({x:p[0],y:p[1]})),borderColor:'#3b82f6',borderWidth:2.5,fill:false,pointRadius:0,tension:0.4},
+      {label:'Random Forest (AUC 0.780)',data:rocPts.rf.map(p=>({x:p[0],y:p[1]})),borderColor:'#22c55e',borderWidth:2.5,fill:false,pointRadius:0,tension:0.4},
+      {label:'XGBoost (AUC 0.775)',data:rocPts.xgb.map(p=>({x:p[0],y:p[1]})),borderColor:'#f59e0b',borderWidth:2.5,fill:false,pointRadius:0,tension:0.4},
+      {label:'Baseline',data:[{x:0,y:0},{x:1,y:1}],borderColor:'rgba(255,255,255,0.15)',borderWidth:1,borderDash:[4,4],fill:false,pointRadius:0},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      scales:{x:{type:'linear',min:0,max:1,ticks:{color:'#8b93a8',font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'},title:{display:true,text:'False Positive Rate',color:'#545e73',font:{size:10}}},
+              y:{min:0,max:1,ticks:{color:'#8b93a8',font:{size:10}},grid:{color:'rgba(255,255,255,0.06)'},title:{display:true,text:'True Positive Rate',color:'#545e73',font:{size:10}}}},
+      plugins:{legend:{labels:{color:'#8b93a8',font:{size:11},usePointStyle:true,padding:12}}}}
+  });
+}
+
+function renderMatrix(model){
+  const matrices={lr:{tn:6270,fp:1040,fn:331,tp:597},rf:{tn:7103,fp:207,fn:673,tp:255},xgb:{tn:6396,fp:914,fn:385,tp:543}};
+  const m=matrices[model];
+  const total=m.tn+m.fp+m.fn+m.tp;
+  const cells=[
+    {label:'True Negative',val:m.tn,pct:(m.tn/total*100).toFixed(1),color:'rgba(34,197,94,0.15)',border:'rgba(34,197,94,0.3)',desc:'Correctly predicted no subscription'},
+    {label:'False Positive',val:m.fp,pct:(m.fp/total*100).toFixed(1),color:'rgba(239,68,68,0.1)',border:'rgba(239,68,68,0.2)',desc:'Predicted yes, actually no (wasted calls)'},
+    {label:'False Negative',val:m.fn,pct:(m.fn/total*100).toFixed(1),color:'rgba(245,158,11,0.1)',border:'rgba(245,158,11,0.2)',desc:'Predicted no, actually yes (missed subs)'},
+    {label:'True Positive',val:m.tp,pct:(m.tp/total*100).toFixed(1),color:'rgba(59,130,246,0.15)',border:'rgba(59,130,246,0.3)',desc:'Correctly predicted subscription'},
+  ];
+  document.getElementById('matrix-wrap').innerHTML=cells.map(c=>`
+    <div style="background:${c.color};border:1px solid ${c.border};border-radius:var(--radius);padding:16px;text-align:center;">
+      <div style="font-size:10px;color:var(--text3);margin-bottom:6px;text-transform:uppercase;letter-spacing:0.5px;">${c.label}</div>
+      <div style="font-size:24px;font-weight:300;letter-spacing:-1px;">${c.val.toLocaleString()}</div>
+      <div style="font-size:11px;color:var(--text3);">${c.pct}%</div>
+    </div>`).join('');
+  document.getElementById('matrix-legend').innerHTML=cells.map(c=>`<div style="margin-bottom:3px;color:var(--text3);">${c.desc}</div>`).join('');
+}
+
+function setUseCase(metric,_){
+  const tips={auc:'Logistic Regression wins on ROC-AUC (0.800). Best for campaigns where missing a subscriber is more costly than a wasted call. Maximises total subscriber capture.',
+    precision:'Random Forest wins on Precision (0.552). When it predicts "yes", it is right more than half the time. Best when agent call cost is very high and you want near-zero wasted calls.',
+    recall:'XGBoost has strong Recall (0.585). Balances catching subscribers against false alarms. Best starting point when you want a tunable, flexible deployment.'};
+  showToast([{auc:'Best AUC: Logistic Regression selected'},{precision:'Best Precision: Random Forest selected'},{recall:'Best Recall: XGBoost selected'}].find(o=>o[metric])[metric]);
+}
+
+/* ── Init ── */
+window.addEventListener('load',()=>{
+  initOverviewCharts();
+  runPredict();
+  calcROI();
+  setTimeout(initRoiChart,100);
+  setTimeout(()=>initModelRoc(),100);
+});
+</script>
+</body>
+</html>

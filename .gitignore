@@ -1,0 +1,33 @@
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor folders
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Python (if you add backend later)
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.env
+venv/
+env/
+
+# Node (if you add build tools later)
+node_modules/
+npm-debug.log
+yarn-error.log
+.next/
+
+# Data files (do not commit real customer data)
+*.csv
+!assets/sample_data.csv
+
+# Logs
+*.log
